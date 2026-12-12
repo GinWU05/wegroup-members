@@ -29,7 +29,7 @@ import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import process from "node:process";
 import { DatabaseSync } from "node:sqlite";
-import { syncAvatars } from "./lib/avatars.ts";
+import { isAllowedAvatarUrl, syncAvatars } from "./lib/avatars.ts";
 
 // ---------- 类型 ----------
 
@@ -300,9 +300,8 @@ for (const [wxid, count] of speakers) {
 }
 log(`已退群发言者 ${leftSpeakers} 人、${leftMsgs} 条，按口径不计入`);
 
-const AVATAR_URL_RE = /^https:\/\/wx\.qlogo\.cn\//;
 const contacts = new Map<string, ContactRow>();
-/** wxid -> 头像 URL；已经白名名单 + chatroom_member 双重校验 */
+/** wxid -> 头像 URL；已经白名单 + chatroom_member 双重校验 */
 const avatarUrls = new Map<string, string>();
 let noContact = 0;
 let noAvatarUrl = 0;
@@ -318,7 +317,7 @@ for (const wxid of currentMembers.keys()) {
   contacts.set(wxid, c);
   // 优先原图（big /0，实测中位 940px），回退缩略图（small /132）；本地缩放后只部署缩放版
   const url = c.big_head_url || c.small_head_url || "";
-  if (!AVATAR_URL_RE.test(url)) noAvatarUrl++;
+  if (!isAllowedAvatarUrl(url)) noAvatarUrl++;
   else if (!dbMemberIds.has(wxid))
     notInDbRoom++; // 头像纪律：未经 chatroom_member 确认的不下载
   else avatarUrls.set(wxid, url);

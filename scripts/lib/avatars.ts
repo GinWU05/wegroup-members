@@ -1,8 +1,8 @@
 /**
- * M2 头像本地化：按 wxid 下载 wx.qlogo.cn 原图，校验后本地缩放为固定规格 WebP，缓存、失败降级。
+ * M2 头像本地化：按 wxid 下载已核实微信头像 CDN 原图，校验后本地缩放为固定规格 WebP，缓存、失败降级。
  *
  * 纪律（继承 chatlog-story-daily skill）：
- *   - 只接受 https://wx.qlogo.cn/ 的 URL；重定向每一跳都重新校验 host
+ *   - 只接受已核实 HTTPS 主机（wx.qlogo.cn / mmhead.hk.wechat.com）的 URL；重定向每一跳都重新校验 host
  *   - Content-Type 必须 image/*，字节数上限 MAX_BYTES，魔数必须是 JPEG/PNG/GIF/WEBP，再交给 sharp 解码
  *   - 输出统一为 <hash>.webp（sha256(盐:wxid) 前 16 位），边长 OUTPUT_SIZE；重新编码顺带抹掉原图 EXIF 等元数据。
  *     public 产物已不含 wxid，文件名也不能暴露；盐只存本地缓存文件，不部署
@@ -24,7 +24,10 @@ import {
 import { join } from "node:path";
 import sharp from "sharp";
 
-const ALLOWED_HOST = "wx.qlogo.cn";
+export const ALLOWED_AVATAR_HOSTS: ReadonlySet<string> = new Set([
+  "wx.qlogo.cn",
+  "mmhead.hk.wechat.com",
+]);
 const MAX_BYTES = 1024 * 1024; // 原图 /0 实测最大 ~160 KB；留余量但挡住异常响应
 const MAX_SOURCE_EDGE = 4096; // 解码前按头信息拒绝超大尺寸（防解压炸弹）
 const MAX_REDIRECTS = 3;
@@ -64,10 +67,10 @@ export interface AvatarSyncResult {
 
 // ---------- 校验 ----------
 
-function isAllowedUrl(u: string): boolean {
+export function isAllowedAvatarUrl(u: string): boolean {
   try {
     const p = new URL(u);
-    return p.protocol === "https:" && p.hostname === ALLOWED_HOST;
+    return p.protocol === "https:" && ALLOWED_AVATAR_HOSTS.has(p.hostname);
   } catch {
     return false;
   }
@@ -108,7 +111,7 @@ async function readCapped(body: ReadableStream<Uint8Array> | null, cap: number):
 async function fetchImage(url: string): Promise<Buffer> {
   let current = url;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    if (!isAllowedUrl(current)) throw new Error(`URL 不在白名单: ${current}`);
+    if (!isAllowedAvatarUrl(current)) throw new Error(`URL 不在白名单: ${current}`);
     const res = await fetch(current, {
       redirect: "manual",
       signal: AbortSignal.timeout(TIMEOUT_MS),

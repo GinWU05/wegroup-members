@@ -72,7 +72,7 @@ wegroup-members/
    - **退群成员**：只输出采集时点的当前成员；已退群者的发言不计入榜单（脚本日志打印被排除的人数/条数以便核对）
    - **非法 sender**：Chatlog 对部分引用消息会把消息 XML 塞进 `sender` 字段，用 `^[A-Za-z0-9_\-@.]+$` 校验 wxid 格式，不合法的归入排除（实测约 200 条/年）
 4. 头像下载原图并本地缩放为 `avatars/<hash>.webp`（`scripts/lib/avatars.ts`，sharp；文件名是 sha256(盐:wxid) 前 16 位，盐随缓存持久化于本地、不部署，产物中不暴露 wxid）：
-   - **准入**：URL 必须 `https://wx.qlogo.cn/`，且 wxid 经 `chatroom_member` 确认为群成员；重定向每一跳重新校验 host，最多 3 跳
+   - **准入**：URL 必须为已核实 HTTPS 主机（`wx.qlogo.cn` / `mmhead.hk.wechat.com`），且 wxid 经 `chatroom_member` 确认为群成员；重定向每一跳重新校验 host，最多 3 跳
    - **响应校验**：`Content-Type: image/*` → 流式读取上限 1 MB（不信任 Content-Length；原图实测最大 ~160 KB）→ 魔数必须 JPEG/PNG/GIF/WEBP → 才交给 sharp 解码，源图边长 > 4096 拒绝（防解压炸弹）
    - **缩放**：按 EXIF 方向摆正 → 居中裁方 → 256×256 WebP q82，不保留任何元数据（隐私加分）。实测 445 张共 4.3 MB，中位 7.5 KB；只部署缩放版，原图不落盘
    - **缓存**：`data/avatar-cache.json` 记文件名哈希盐 + wxid → {url, spec, file}，URL 与规格未变且文件在则不重下；改 `OUTPUT_SIZE`/质量需 bump `SPEC` 让缓存整体失效；缓存丢失/损坏则盐重生成、全量重下（文件名全部换新）。全量 445 张首次 ~16 s，命中缓存 ~0 s
