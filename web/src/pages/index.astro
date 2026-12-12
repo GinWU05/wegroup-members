@@ -35,7 +35,7 @@ const totalMsgs = members.reduce((s, m) => s + m.msgCount, 0);
 const activeThreshold = activeThresholdOf(members);
 const activeCount = members.filter((m) => m.msgCount >= activeThreshold).length;
 const histogram = buildHistogram(members, activeThreshold);
-const title = `${config.groupShortName}·成员信息`;
+const title = `成员信息·${config.groupShortName}`;
 ---
 
 <!doctype html>
@@ -58,6 +58,7 @@ const title = `${config.groupShortName}·成员信息`;
         /* storage 不可用则跟随系统 */
       }
     </script>
+    <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/favicon.png" />
     <title>{title}</title>
